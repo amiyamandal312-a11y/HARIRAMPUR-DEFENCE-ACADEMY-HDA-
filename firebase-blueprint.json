@@ -1,0 +1,148 @@
+{
+  "entities": {
+    "QuestionSet": {
+      "title": "QuestionSet",
+      "description": "An SSC CBT exam question set published by the verified admin for all authenticated users.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Display title of the mock test set (2 to 100 chars)."
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional short description of the mock test set (up to 300 chars)."
+        },
+        "published": {
+          "type": "boolean",
+          "description": "Whether the question set is published and readable by all signed-in users."
+        },
+        "questionCount": {
+          "type": "integer",
+          "description": "Total number of questions across all sections (1 to 80)."
+        },
+        "createdByUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the admin who created this set."
+        },
+        "createdByEmail": {
+          "type": "string",
+          "description": "Verified email address of the admin who created this set."
+        },
+        "questions": {
+          "type": "array",
+          "description": "Bounded array (1 to 80) of native question maps with section, options, correctIndex, and optional multilingual translations."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "title",
+        "published",
+        "questionCount",
+        "createdByUid",
+        "createdByEmail",
+        "questions",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ExamAttempt": {
+      "title": "ExamAttempt",
+      "description": "A user's completed SSC CBT exam result summary.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated user's UID."
+        },
+        "questionSetId": {
+          "type": "string",
+          "description": "Identifier of the question set attempted."
+        },
+        "questionSetTitle": {
+          "type": "string",
+          "description": "Title of the question set at time of submission."
+        },
+        "totalQuestions": {
+          "type": "integer",
+          "description": "Total questions in the exam."
+        },
+        "attempted": {
+          "type": "integer",
+          "description": "Number of questions answered."
+        },
+        "correct": {
+          "type": "integer",
+          "description": "Number of correct answers."
+        },
+        "wrong": {
+          "type": "integer",
+          "description": "Number of wrong answers."
+        },
+        "unattempted": {
+          "type": "integer",
+          "description": "Number of skipped questions."
+        },
+        "totalScore": {
+          "type": "number",
+          "description": "Net score (+2 correct, -0.25 wrong)."
+        },
+        "maxScore": {
+          "type": "number",
+          "description": "Maximum possible score."
+        },
+        "accuracyPercent": {
+          "type": "number",
+          "description": "Accuracy percentage among attempted questions."
+        },
+        "totalTimeUsedSeconds": {
+          "type": "integer",
+          "description": "Total elapsed exam duration in seconds."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Submission timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "questionSetId",
+        "questionSetTitle",
+        "totalQuestions",
+        "attempted",
+        "correct",
+        "wrong",
+        "unattempted",
+        "totalScore",
+        "maxScore",
+        "accuracyPercent",
+        "totalTimeUsedSeconds",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/question_sets/{setId}": {
+      "schema": {
+        "$ref": "#/entities/QuestionSet"
+      },
+      "description": "Admin-published SSC CBT question sets readable by all authenticated users."
+    },
+    "/users/{userId}/attempts/{attemptId}": {
+      "schema": {
+        "$ref": "#/entities/ExamAttempt"
+      },
+      "description": "Per-user private exam attempt scorecards."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "SSC CBT",
+  "description": "Mobile SSC Computer Based Test exam simulator with strict 15-minute sectional auto-submit timers, question palette status codes, negative marking scorecard, and JSON question import.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

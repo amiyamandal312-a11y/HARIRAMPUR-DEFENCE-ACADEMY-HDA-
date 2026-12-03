@@ -1,0 +1,163 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string &&
+             id.size() >= 1 &&
+             id.size() <= 128 &&
+             id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email == 'amiyamandal312@gmail.com';
+    }
+
+    function isValidQuestionSet(data) {
+      return data.title is string &&
+             data.title.size() >= 2 &&
+             data.title.size() <= 100 &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 300)) &&
+             data.published is bool &&
+             data.questionCount is int &&
+             data.questionCount >= 1 &&
+             data.questionCount <= 80 &&
+             data.createdByUid is string &&
+             data.createdByUid.size() >= 1 &&
+             data.createdByUid.size() <= 128 &&
+             data.createdByEmail is string &&
+             data.createdByEmail.size() >= 3 &&
+             data.createdByEmail.size() <= 128 &&
+             data.questions is list &&
+             data.questions.size() >= 1 &&
+             data.questions.size() <= 80 &&
+             data.questions[0] is map &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidExamAttempt(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.questionSetId is string &&
+             data.questionSetId.size() >= 1 &&
+             data.questionSetId.size() <= 128 &&
+             data.questionSetTitle is string &&
+             data.questionSetTitle.size() >= 1 &&
+             data.questionSetTitle.size() <= 120 &&
+             data.totalQuestions is int &&
+             data.totalQuestions >= 1 &&
+             data.totalQuestions <= 80 &&
+             data.attempted is int &&
+             data.attempted >= 0 &&
+             data.attempted <= 80 &&
+             data.correct is int &&
+             data.correct >= 0 &&
+             data.correct <= 80 &&
+             data.wrong is int &&
+             data.wrong >= 0 &&
+             data.wrong <= 80 &&
+             data.unattempted is int &&
+             data.unattempted >= 0 &&
+             data.unattempted <= 80 &&
+             (data.totalScore is float || data.totalScore is int) &&
+             data.totalScore >= -20.0 &&
+             data.totalScore <= 160.0 &&
+             (data.maxScore is float || data.maxScore is int) &&
+             data.maxScore >= 0.0 &&
+             data.maxScore <= 160.0 &&
+             (data.accuracyPercent is float || data.accuracyPercent is int) &&
+             data.accuracyPercent >= 0.0 &&
+             data.accuracyPercent <= 100.0 &&
+             data.totalTimeUsedSeconds is int &&
+             data.totalTimeUsedSeconds >= 0 &&
+             data.totalTimeUsedSeconds <= 7200 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time;
+    }
+
+    // Shared question sets: all signed-in users can read published sets; ONLY verified admin can write
+    match /question_sets/{setId} {
+      allow get: if isSignedIn() && isValidId(setId) && (existing().published == true || isAdmin());
+      allow list: if isSignedIn() && (existing().published == true || isAdmin());
+
+      allow create: if isAdmin() &&
+                       isValidId(setId) &&
+                       incoming().createdByUid == request.auth.uid &&
+                       incoming().createdByEmail == 'amiyamandal312@gmail.com' &&
+                       incoming().keys().hasAll([
+                         'title', 'published', 'questionCount',
+                         'createdByUid', 'createdByEmail', 'questions',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'title', 'description', 'published', 'questionCount',
+                         'createdByUid', 'createdByEmail', 'questions',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidQuestionSet(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(setId) &&
+                       isValidQuestionSet(incoming()) &&
+                       incoming().createdByUid == existing().createdByUid &&
+                       incoming().createdByEmail == existing().createdByEmail &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'description', 'published', 'questionCount',
+                         'questions', 'updatedAt'
+                       ]);
+
+      allow delete: if isAdmin() && isValidId(setId);
+    }
+
+    // User-scoped exam attempts: strictly owner-only
+    match /users/{userId}/attempts/{attemptId} {
+      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(attemptId);
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       request.auth.uid == userId &&
+                       isValidId(attemptId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'questionSetId', 'questionSetTitle',
+                         'totalQuestions', 'attempted', 'correct', 'wrong', 'unattempted',
+                         'totalScore', 'maxScore', 'accuracyPercent', 'totalTimeUsedSeconds',
+                         'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'questionSetId', 'questionSetTitle',
+                         'totalQuestions', 'attempted', 'correct', 'wrong', 'unattempted',
+                         'totalScore', 'maxScore', 'accuracyPercent', 'totalTimeUsedSeconds',
+                         'createdAt'
+                       ]) &&
+                       isValidExamAttempt(incoming());
+
+      allow update: if false;
+      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(attemptId);
+    }
+  }
+}
